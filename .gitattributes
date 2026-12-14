@@ -1,0 +1,8 @@
+# Keep Windows command files compatible with the Windows command processor.
+*.bat text eol=crlf
+*.sln text eol=crlf
+
+# Keep application source, markup, and project documentation platform-neutral.
+*.cs text eol=lf
+*.xaml text eol=lf
+*.md text eol=lf

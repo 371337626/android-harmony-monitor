@@ -1,0 +1,53 @@
+# .NET build outputs
+**/bin/
+**/obj/
+**/TestResults/
+*_wpftmp.csproj
+.vs/
+packages/
+
+# Private and device-specific test data stays local.
+tests/
+
+# Generated publish output and release binaries; keep distribution scripts.
+/dist/mybuild/
+/dist/_publish_tmp*/
+/dist/*.exe
+/dist/*.dll
+/dist/*.pdb
+/dist/*.zip
+/artifacts/
+/_p0_backup_*/
+/validation.md
+/_audio_track_test_result.txt
+
+# Machine-local state, settings, databases, and logs.
+/.last_audit_dir
+/.last_backup_dir
+.adb_monitor/
+*.db
+*.db-shm
+*.db-wal
+*.db-journal
+*.log
+
+# Local credentials and publishing profiles.
+.env
+.env.*
+!.env.example
+*.pfx
+*.p12
+*.key
+*.publishsettings
+*.pubxml
+
+# IDE, OS, and local environment files.
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+Desktop.ini
+*.user
+*.suo
+*.cache
+*.tmp

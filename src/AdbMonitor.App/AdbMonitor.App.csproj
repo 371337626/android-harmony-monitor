@@ -1,0 +1,22 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\AdbMonitor.Core\AdbMonitor.Core.csproj" />
+    <ProjectReference Include="..\AdbMonitor.Services\AdbMonitor.Services.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <Version>1.0.18</Version>
+    <FileVersion>1.0.18.0</FileVersion>
+    <AssemblyVersion>1.0.18.0</AssemblyVersion>
+    <Product>AdbMonitor</Product>
+    <AssemblyTitle>Android / HarmonyOS 多设备实时监控</AssemblyTitle>
+    <Company>AdbMonitor</Company>
+  </PropertyGroup>
+
+</Project>

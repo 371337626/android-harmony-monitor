@@ -1,0 +1,270 @@
+<UserControl x:Class="AdbMonitor.App.Views.DevicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:AdbMonitor.App"
+             xmlns:vm="clr-namespace:AdbMonitor.App.ViewModels">
+    <UserControl.Resources>
+        <local:LevelToBrushConverter x:Key="LevelBrush"/>
+        <local:LevelToSoftBrushConverter x:Key="LevelSoft"/>
+    </UserControl.Resources>
+
+    <Grid x:Name="RootGrid" Background="{DynamicResource AppBgBrush}">
+        <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Margin="16,14">
+                <!-- ============ 页头 ============ -->
+                <Grid Margin="0,0,0,14">
+                    <StackPanel>
+                        <TextBlock Style="{StaticResource EyebrowText}" Text="DEVICES" Margin="0,0,0,5"/>
+                        <TextBlock Style="{StaticResource PageTitleText}" Text="设备管理"/>
+                    </StackPanel>
+                    <TextBlock HorizontalAlignment="Right" VerticalAlignment="Bottom" FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"><Run Text="共"/><Run Text=" "/><Run Text="{Binding DeviceTotalCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource TextPrimaryBrush}"/><Run Text=" 台设备 · 正常 "/><Run Text="{Binding NormalCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource LevelNormalBrush}"/><Run Text=" · 警告 "/><Run Text="{Binding WarningCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource LevelWarningBrush}"/><Run Text=" · 告警 "/><Run Text="{Binding CriticalCount, Mode=OneWay}" FontWeight="Bold" Foreground="{DynamicResource LevelCriticalBrush}"/></TextBlock>
+                </Grid>
+
+                <!-- ============ 筛选 + 批量操作 ============ -->
+                <Grid Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+
+                    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="6"
+                            Background="{DynamicResource SurfaceBrush}" HorizontalAlignment="Left">
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Style="{StaticResource SegmentedButton}" Content="全部" IsChecked="{Binding IsAllFilter, Mode=OneWay}" Command="{Binding SetFilterAll}"/>
+                            <RadioButton Style="{StaticResource SegmentedButton}" Content="监控中" IsChecked="{Binding IsMonitoringFilter, Mode=OneWay}" Command="{Binding SetFilterMonitoring}"/>
+                            <RadioButton Style="{StaticResource SegmentedButton}" Content="未监控" IsChecked="{Binding IsNotMonitoringFilter, Mode=OneWay}" Command="{Binding SetFilterNotMonitoring}"/>
+                            <RadioButton Style="{StaticResource SegmentedButton}" Content="异常" IsChecked="{Binding IsAbnormalFilter, Mode=OneWay}" Command="{Binding SetFilterAbnormal}"/>
+                            <RadioButton Style="{StaticResource SegmentedButton}" Content="离线" IsChecked="{Binding IsOfflineFilter, Mode=OneWay}" Command="{Binding SetFilterOffline}"/>
+                        </StackPanel>
+                    </Border>
+
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button Style="{StaticResource PrimaryButton}" Content="连接设备" Command="{Binding OpenConnect}"/>
+                        <Button Style="{StaticResource DangerButton}" Content="断开连接" Command="{Binding DisconnectSelected}" Margin="6,0,0,0"/>
+                        <Rectangle Width="1" Height="24" Fill="{DynamicResource BorderBrush}" Margin="10,0" VerticalAlignment="Center"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="加入监控" Command="{Binding StartSelected}"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="停止监控" Command="{Binding StopSelected}" Margin="6,0,0,0"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="全部加入" Command="{Binding StartAll}" Margin="6,0,0,0"/>
+                        <Button Style="{StaticResource SecondaryButton}" Content="全部停止" Command="{Binding StopAll}" Margin="6,0,0,0"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- ============ 表格 ============ -->
+                <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1" CornerRadius="8"
+                        Background="{DynamicResource SurfaceBrush}">
+                    <DataGrid x:Name="DevicesGrid" ItemsSource="{Binding Rows}" MinHeight="200"
+                              SelectionMode="Single" RowHeight="56" IsReadOnly="True"
+                              CanUserResizeColumns="False"
+                              CanUserReorderColumns="False" CanUserSortColumns="False"
+                              PreviewMouseLeftButtonDown="DevicesGrid_PreviewMouseLeftButtonDown">
+                        <DataGrid.RowStyle>
+                            <Style TargetType="DataGridRow">
+                                <!-- 行背景只承载交互态 + 异常高亮；连接/监控/健康状态用文字+圆点表达 -->
+                                <Setter Property="Background" Value="{DynamicResource SurfaceBrush}"/>
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="DataGridRow">
+                                            <Border x:Name="RowBorder" Background="{TemplateBinding Background}">
+                                                <Grid>
+                                                    <DataGridCellsPresenter/>
+                                                    <!-- 最左侧 3px 状态条：告警红 / 警告琥珀，正常/离线不显示 -->
+                                                    <Border x:Name="AccentBar" Width="3" HorizontalAlignment="Left"
+                                                            VerticalAlignment="Stretch" Background="Transparent"/>
+                                                </Grid>
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <!-- 异常行级高亮（淡底 + 左色条），一眼可见 -->
+                                                <DataTrigger Binding="{Binding Overall}" Value="Warning">
+                                                    <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource AmberSoftBrush}"/>
+                                                    <Setter TargetName="AccentBar" Property="Background" Value="{DynamicResource LevelWarningBrush}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding Overall}" Value="Critical">
+                                                    <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource RedSoftBrush}"/>
+                                                    <Setter TargetName="AccentBar" Property="Background" Value="{DynamicResource LevelCriticalBrush}"/>
+                                                </DataTrigger>
+                                                <!-- 选中优先级最高（放在最后），绑定勾选状态（ViewModel.IsSelected，多选），覆盖异常淡底，但保留左色条与文字色 -->
+                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                    <Setter TargetName="RowBorder" Property="Background" Value="{DynamicResource RowSelectedBrush}"/>
+                                                </DataTrigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </DataGrid.RowStyle>
+                        <DataGrid.CellStyle>
+                            <Style TargetType="DataGridCell">
+                                <Setter Property="VerticalContentAlignment" Value="Center"/>
+                                <Setter Property="BorderThickness" Value="0"/>
+                                <Setter Property="Background" Value="Transparent"/>
+                                <!-- 重写模板：去掉系统默认的 IsSelected/悬停高亮，单元格背景完全由勾选状态驱动 -->
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="DataGridCell">
+                                            <Border x:Name="CellBorder" Background="{TemplateBinding Background}"
+                                                    BorderThickness="0" Padding="12,0">
+                                                <ContentPresenter VerticalAlignment="{TemplateBinding VerticalContentAlignment}"/>
+                                            </Border>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                                <Style.Triggers>
+                                    <!-- 选中行用主题中性色，绑定勾选状态（ViewModel.IsSelected，多选），不使用默认蓝色 -->
+                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                        <Setter Property="Background" Value="{DynamicResource RowSelectedBrush}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </DataGrid.CellStyle>
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Width="44" Header=" ">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="平台" Width="0.7*" MinWidth="90" Binding="{Binding PlatformLabel, Mode=OneWay}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="FontWeight" Value="Bold"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="设备" Width="1.6*" MinWidth="160" Binding="{Binding SerialDisplay, Mode=OneWay}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="FontFamily" Value="{StaticResource MonoFont}"/>
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="型号" Width="1.3*" MinWidth="150" Binding="{Binding Model, Mode=OneWay}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTextColumn Header="系统" Width="1.1*" MinWidth="170" Binding="{Binding Android, Mode=OneWay}">
+                                <DataGridTextColumn.ElementStyle>
+                                    <Style TargetType="TextBlock">
+                                        <Setter Property="FontSize" Value="12"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}"/>
+                                        <Setter Property="HorizontalAlignment" Value="Center"/>
+                                        <Setter Property="VerticalAlignment" Value="Center"/>
+                                    </Style>
+                                </DataGridTextColumn.ElementStyle>
+                            </DataGridTextColumn>
+                            <DataGridTemplateColumn Header="连接" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding ConnectionText}" FontSize="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding ConnectionText}" Value="已连接">
+                                                            <Setter Property="Foreground" Value="{DynamicResource LevelNormalBrush}"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding ConnectionText}" Value="未授权">
+                                                            <Setter Property="Foreground" Value="{DynamicResource LevelWarningBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="监控" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding MonitorText}" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsMonitoring}" Value="True">
+                                                            <Setter Property="Foreground" Value="{DynamicResource LevelNormalBrush}"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="健康" Width="*">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                            <Ellipse Width="7" Height="7" Fill="{Binding Overall, Converter={StaticResource LevelBrush}}" Margin="0,0,6,0"/>
+                                            <TextBlock Text="{Binding HealthText}" FontSize="12" FontWeight="SemiBold"
+                                                       Foreground="{Binding Overall, Converter={StaticResource LevelBrush}}"/>
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTemplateColumn Header="操作" Width="*">
+                                <DataGridTemplateColumn.HeaderStyle>
+                                    <Style TargetType="DataGridColumnHeader" BasedOn="{StaticResource {x:Type DataGridColumnHeader}}">
+                                        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+                                        <Setter Property="Padding" Value="12,0,12,0"/>
+                                    </Style>
+                                </DataGridTemplateColumn.HeaderStyle>
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <!-- 操作按钮：透明底、无边框，与行背景一致（浅色/深色主题通用） -->
+                                        <Button Padding="8,0" MinHeight="26" HorizontalAlignment="Stretch"
+                                                Command="{Binding DetailCommand}" Cursor="Hand"
+                                                IsEnabled="{Binding IsMonitoring}"
+                                                Foreground="{DynamicResource TextSecondaryBrush}">
+                                            <Button.Template>
+                                                <ControlTemplate TargetType="Button">
+                                                    <Border x:Name="bd" Background="Transparent" CornerRadius="4" Padding="{TemplateBinding Padding}">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="bd" Property="Background" Value="{DynamicResource SurfaceHoverBrush}"/>
+                                                            <Setter Property="Foreground" Value="{DynamicResource AccentBrush}"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Button.Template>
+                                            <TextBlock Text="详情" FontSize="12"/>
+                                        </Button>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+
+                <!-- 底部说明 -->
+                <Grid Margin="12,12,12,0">
+                    <TextBlock FontSize="11" Foreground="{DynamicResource MutedBrush}">
+                        <Run Text="勾选设备后可使用批量操作；"/><Run Text="勾选" FontWeight="Bold"/><Run Text=" 表头复选框可全选。"/>
+                    </TextBlock>
+                    <Button Style="{StaticResource GhostButton}" Content="全选 / 取消全选" Command="{Binding ToggleAll}"
+                            HorizontalAlignment="Right" FontSize="11"/>
+                </Grid>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

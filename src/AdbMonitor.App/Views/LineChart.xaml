@@ -1,0 +1,9 @@
+<UserControl x:Class="AdbMonitor.App.Views.LineChart"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Canvas x:Name="Plot" ClipToBounds="True" Background="Transparent"/>
+        <TextBlock x:Name="EmptyHint" Text="暂无数据" FontSize="12" Foreground="{DynamicResource MutedBrush}"
+                   HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+    </Grid>
+</UserControl>
